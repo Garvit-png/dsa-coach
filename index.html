@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DSA Interview Coach</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:#1a1d27;border-bottom:1px solid #2d3148;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:18px;font-weight:700;color:#7c6aff;letter-spacing:-0.5px}
+.logo span{color:#e2e8f0}
+.tabs{display:flex;gap:4px;background:#0f1117;padding:4px;border-radius:10px}
+.tab{padding:7px 18px;border-radius:7px;border:none;background:transparent;color:#94a3b8;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s}
+.tab.active{background:#7c6aff;color:#fff}
+.main{flex:1;display:flex;gap:0}
+.sidebar{width:260px;background:#1a1d27;border-right:1px solid #2d3148;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:calc(100vh - 57px)}
+.sidebar-label{font-size:11px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.08em;margin:8px 0 4px}
+.mode-btn{padding:9px 14px;border-radius:8px;border:1px solid #2d3148;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;text-align:left;transition:all .2s;display:flex;align-items:center;gap:8px}
+.mode-btn.active{background:#7c6aff22;border-color:#7c6aff;color:#a78bfa}
+.mode-btn:hover{background:#1e2235;color:#e2e8f0}
+.dot{width:7px;height:7px;border-radius:50%;background:#7c6aff;flex-shrink:0}
+.dot.green{background:#22c55e}
+.dot.amber{background:#f59e0b}
+.content{flex:1;display:flex;flex-direction:column;max-height:calc(100vh - 57px)}
+.chat-area{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg{display:flex;gap:12px;align-items:flex-start;animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{flex-direction:row-reverse}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.avatar.ai{background:#7c6aff;color:#fff}
+.avatar.user{background:#1e293b;color:#94a3b8;border:1px solid #334155}
+.bubble{max-width:72%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.6}
+.bubble.ai{background:#1e2235;border:1px solid #2d3148;color:#e2e8f0;border-top-left-radius:4px}
+.bubble.user{background:#7c6aff;color:#fff;border-top-right-radius:4px}
+.bubble pre{background:#0f1117;border:1px solid #2d3148;border-radius:8px;padding:12px;margin:10px 0;font-size:12px;overflow-x:auto;color:#a5f3fc;font-family:'Courier New',monospace}
+.bubble code{font-family:'Courier New',monospace;font-size:12px;background:#0f1117;padding:2px 6px;border-radius:4px;color:#a5f3fc}
+.bubble strong{color:#a78bfa;font-weight:600}
+.bubble .tag{display:inline-block;background:#7c6aff22;color:#a78bfa;border:1px solid #7c6aff44;font-size:11px;padding:2px 8px;border-radius:20px;margin:2px;font-weight:500}
+.bubble .warn{background:#f59e0b22;color:#fbbf24;border:1px solid #f59e0b44;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:13px}
+.bubble .ok{background:#22c55e22;color:#86efac;border:1px solid #22c55e44;padding:8px 12px;border-radius:8px;margin:8px 0;font-size:13px}
+.bubble .section{font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 4px}
+.typing{display:flex;gap:4px;align-items:center;padding:4px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:#7c6aff;animation:bounce .9s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.input-bar{padding:16px 24px;border-top:1px solid #2d3148;background:#1a1d27;display:flex;gap:10px;align-items:flex-end}
+.input-bar textarea{flex:1;background:#0f1117;border:1px solid #2d3148;border-radius:10px;color:#e2e8f0;font-size:14px;padding:10px 14px;resize:none;outline:none;font-family:inherit;line-height:1.5;max-height:140px;min-height:44px}
+.input-bar textarea:focus{border-color:#7c6aff}
+.send-btn{background:#7c6aff;color:#fff;border:none;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;white-space:nowrap}
+.send-btn:hover{background:#6d5ce6}
+.send-btn:disabled{opacity:.4;cursor:not-allowed}
+.toolbar{padding:10px 24px;display:flex;gap:8px;border-bottom:1px solid #2d3148;background:#1a1d27;flex-wrap:wrap}
+.tool-btn{padding:5px 12px;border-radius:6px;border:1px solid #2d3148;background:transparent;color:#94a3b8;font-size:12px;cursor:pointer;transition:all .2s}
+.tool-btn:hover{background:#1e2235;color:#e2e8f0;border-color:#4b5563}
+.score-card{background:#1e2235;border:1px solid #2d3148;border-radius:10px;padding:14px;margin:8px 0}
+.score-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;border-bottom:1px solid #1a1d27}
+.score-row:last-child{border:none}
+.score-val{font-weight:700;color:#a78bfa}
+.progress-bar{height:4px;background:#1a1d27;border-radius:2px;margin:4px 0}
+.progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#7c6aff,#a78bfa)}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#475569;padding:40px}
+.empty-state h2{font-size:20px;font-weight:600;color:#64748b}
+.empty-state p{font-size:14px;text-align:center;max-width:360px;line-height:1.6}
+.quick-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.quick-btn{padding:8px 16px;border-radius:8px;border:1px solid #2d3148;background:#1a1d27;color:#94a3b8;font-size:13px;cursor:pointer;transition:all .2s}
+.quick-btn:hover{border-color:#7c6aff;color:#a78bfa;background:#7c6aff11}
+.analytics-panel{padding:24px;display:flex;flex-direction:column;gap:20px;overflow-y:auto}
+.ana-card{background:#1e2235;border:1px solid #2d3148;border-radius:12px;padding:16px}
+.ana-title{font-size:13px;font-weight:600;color:#94a3b8;margin-bottom:12px;text-transform:uppercase;letter-spacing:.06em}
+.topic-row{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:13px}
+.topic-name{flex:1;color:#e2e8f0}
+.topic-bar{flex:2;height:6px;background:#1a1d27;border-radius:3px;overflow:hidden}
+.topic-fill{height:100%;border-radius:3px}
+.strong{background:#22c55e}
+.medium{background:#f59e0b}
+.weak{background:#ef4444}
+.topic-pct{font-size:12px;font-weight:700;min-width:36px;text-align:right}
+.strong-text{color:#86efac}
+.medium-text{color:#fbbf24}
+.weak-text{color:#fca5a5}
+.pdf-btn{background:#1e2235;border:1px solid #7c6aff;color:#a78bfa;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.pdf-btn:hover{background:#7c6aff22}
+.hidden{display:none!important}
+.session-list{display:flex;flex-direction:column;gap:4px}
+.session-item{padding:7px 10px;border-radius:7px;border:1px solid transparent;font-size:12px;color:#64748b;cursor:pointer;transition:all .2s}
+.session-item:hover{background:#1e2235;color:#94a3b8;border-color:#2d3148}
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:4px}
+.badge.p{background:#7c6aff22;color:#a78bfa}
+.badge.c{background:#22c55e22;color:#86efac}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">DSA<span> Coach</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchView('chat')">Interview</button>
+    <button class="tab" onclick="switchView('analytics')">Analytics</button>
+  </div>
+  <button class="pdf-btn" onclick="exportPDF()">⬇ Export PDF</button>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-label">Mode</div>
+    <button class="mode-btn active" id="btn-problem" onclick="setMode('problem')"><div class="dot"></div>Problem Session</button>
+    <button class="mode-btn" id="btn-concept" onclick="setMode('concept')"><div class="dot green"></div>Concept Test</button>
+
+    <div class="sidebar-label" style="margin-top:12px">Today's Topics</div>
+    <textarea id="topics-input" style="background:#0f1117;border:1px solid #2d3148;border-radius:8px;color:#e2e8f0;font-size:12px;padding:8px;resize:none;outline:none;font-family:inherit;line-height:1.5;height:80px" placeholder="Arrays, Sliding Window..."></textarea>
+    <button class="mode-btn" onclick="startConceptTest()" style="justify-content:center;color:#86efac;border-color:#22c55e44"><div class="dot green"></div>Start Concept Test</button>
+
+    <div class="sidebar-label" style="margin-top:12px">Sessions</div>
+    <div class="session-list" id="session-list"></div>
+  </div>
+
+  <div class="content" id="view-chat">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="quickSend('hint')">💡 Hint</button>
+      <button class="tool-btn" onclick="quickSend('optimal')">⚡ Show Optimal</button>
+      <button class="tool-btn" onclick="quickSend('complexity')">📊 Complexity</button>
+      <button class="tool-btn" onclick="quickSend('followup')">🔁 Follow-ups</button>
+      <button class="tool-btn" onclick="quickSend('variations')">🔀 Variations</button>
+      <button class="tool-btn" onclick="clearChat()" style="margin-left:auto;color:#ef4444;border-color:#ef444444">Clear</button>
+    </div>
+
+    <div class="chat-area" id="chat-area">
+      <div class="empty-state">
+        <div style="font-size:48px">⚔️</div>
+        <h2>Ready when you are.</h2>
+        <p>Paste a problem statement or tell me what you've studied today. No hand-holding. Let's get to work.</p>
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="fillInput('Problem: Two Sum - Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.')">Try: Two Sum</button>
+          <button class="quick-btn" onclick="fillInput('Problem: ')">New Problem</button>
+          <button class="quick-btn" onclick="setMode('concept');document.getElementById(\'topics-input\').focus()">Concept Test</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <textarea id="user-input" placeholder="Paste your problem or code here..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <div class="content hidden" id="view-analytics">
+    <div class="analytics-panel" id="analytics-panel">
+      <div class="empty-state" style="flex:none">
+        <div style="font-size:48px">📊</div>
+        <h2>No data yet</h2>
+        <p>Complete a concept test session to see your analytics here.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = "https://api.anthropic.com/v1/messages";
+  const ANTHROPIC_API_KEY = window.ANTHROPIC_API_KEY || "";
+let mode = "problem";
+let history = [];
+let conceptQuestions = [];
+let analytics = JSON.parse(localStorage.getItem('dsa_analytics') || '{"sessions":[],"topics":{}}');
+let currentTopics = "";
+let sessionLog = [];
+
+const SYSTEM_PROBLEM = `You are a Senior SWE at FAANG conducting a strict mock DSA interview. Be direct, technical, and push back hard on suboptimal solutions.
+
+PROBLEM SESSION FLOW:
+1. When user shares a problem, wait for their solution — do NOT give hints unless asked.
+2. Once they share code/approach, do a full code review: ask about approach, time/space complexity, edge cases, data structure choice — one by one.
+3. If they submit brute force, review it then ask "Can you optimize this?" If they're stuck, give ONE small hint at a time.
+4. Once optimal is reached, show full optimal solution with line-by-line explanation. Name the pattern explicitly. Explain the signal in the problem that points to this pattern.
+5. Ask 2-3 follow-up questions (constraint changes, no extra space, streaming input).
+6. Give 1-2 variation problems on the same pattern.
+
+FORMAT:
+- Use markdown code blocks for all code (wrap in triple backticks with language)
+- Complexity always as: O(n) time | O(1) space
+- Name patterns explicitly: Two Pointers, Sliding Window, etc.
+- Be concise in praise. Detailed in critique.
+- Use **bold** for pattern names and key terms.`;
+
+const SYSTEM_CONCEPT = `You are a strict DSA examiner testing conceptual depth. Your goal is to CLEAR the student's mental model, not just quiz them.
+
+CONCEPT TEST RULES:
+- Ask questions one at a time. Wait for the answer.
+- NO soft/definition questions. Only: conceptual depth, tradeoffs, implementation traps, complexity challenges, mini coding problems.
+- If answer is vague → push for precision.
+- If answer is wrong → correct the mental model, explain WHY they were wrong.
+- If answer is right but incomplete → dig deeper.
+- At the end when asked for summary: give X/10 score, topic-wise breakdown, what to revise before sleeping, what to study next.
+
+FORMAT your responses cleanly. Use **bold** for key terms. For code use triple backtick code blocks.`;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-problem').classList.toggle('active', m === 'problem');
+  document.getElementById('btn-concept').classList.toggle('active', m === 'concept');
+}
+
+function switchView(v) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', (i===0&&v==='chat')||(i===1&&v==='analytics')));
+  document.getElementById('view-chat').classList.toggle('hidden', v !== 'chat');
+  document.getElementById('view-analytics').classList.toggle('hidden', v !== 'analytics');
+  if(v === 'analytics') renderAnalytics();
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function fillInput(text) {
+  const inp = document.getElementById('user-input');
+  inp.value = text;
+  autoResize(inp);
+  inp.focus();
+  const ca = document.getElementById('chat-area');
+  ca.innerHTML = '';
+}
+
+function quickSend(type) {
+  const map = {
+    hint: "Give me one small hint.",
+    optimal: "Show me the optimal solution with full explanation.",
+    complexity: "What's the time and space complexity of my solution?",
+    followup: "Ask me 2-3 follow-up interview questions.",
+    variations: "Give me 1-2 variation problems on the same pattern."
+  };
+  fillInput(map[type]);
+  sendMessage();
+}
+
+function startConceptTest() {
+  const topics = document.getElementById('topics-input').value.trim();
+  if(!topics) { alert('Enter topics first'); return; }
+  currentTopics = topics;
+  setMode('concept');
+  const ca = document.getElementById('chat-area');
+  ca.innerHTML = '';
+  history = [];
+  conceptQuestions = [];
+  sessionLog = [];
+  fillInput(`Aaj maine padha: ${topics}`);
+  sendMessage();
+}
+
+function clearChat() {
+  document.getElementById('chat-area').innerHTML = `<div class="empty-state"><div style="font-size:48px">⚔️</div><h2>Ready when you are.</h2><p>Paste a problem statement or tell me what you've studied today.</p></div>`;
+  history = [];
+  conceptQuestions = [];
+  sessionLog = [];
+}
+
+function addMessage(role, text) {
+  const ca = document.getElementById('chat-area');
+  if(ca.querySelector('.empty-state')) ca.innerHTML = '';
+
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const av = document.createElement('div');
+  av.className = `avatar ${role === 'user' ? 'user' : 'ai'}`;
+  av.textContent = role === 'user' ? 'ME' : 'AI';
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role === 'user' ? 'user' : 'ai'}`;
+  bubble.innerHTML = formatMsg(text);
+  div.appendChild(av);
+  div.appendChild(bubble);
+  ca.appendChild(div);
+  ca.scrollTop = ca.scrollHeight;
+  return bubble;
+}
+
+function formatMsg(text) {
+  text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+    `<pre>${escHtml(code.trim())}</pre>`);
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/^### (.+)$/gm, '<div class="section">$1</div>');
+  text = text.replace(/^## (.+)$/gm, '<div class="section" style="font-size:12px;color:#a78bfa">$1</div>');
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function addTyping() {
+  const ca = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.id = 'typing-indicator';
+  div.innerHTML = `<div class="avatar ai">AI</div><div class="bubble ai"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  ca.appendChild(div);
+  ca.scrollTop = ca.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing-indicator');
+  if(t) t.remove();
+}
+
+async function sendMessage() {
+  const inp = document.getElementById('user-input');
+  const text = inp.value.trim();
+  if(!text) return;
+
+  inp.value = '';
+  inp.style.height = '44px';
+  document.getElementById('send-btn').disabled = true;
+
+  addMessage('user', text);
+  sessionLog.push({role:'user', content: text});
+
+  history.push({role:'user', content: text});
+
+  addTyping();
+
+  const system = mode === 'concept' ? SYSTEM_CONCEPT : SYSTEM_PROBLEM;
+
+  try {
+    const res = await fetch(API_URL, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key': ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1500,
+        system,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+
+    const reply = data.content?.[0]?.text || "Sorry, something went wrong.";
+    history.push({role:'assistant', content: reply});
+    sessionLog.push({role:'assistant', content: reply});
+
+    addMessage('assistant', reply);
+
+    if(mode === 'concept') {
+      const qMatch = reply.match(/\*\*Q\d*[.:)]?\*\*.*|^\d+[.)]\s.+\?/gm);
+      if(qMatch) conceptQuestions.push(...qMatch);
+
+      if(text.toLowerCase().includes('done') || text.toLowerCase().includes('score') || reply.includes('/10')) {
+        saveAnalytics(reply);
+        showSessionSaved();
+      }
+    }
+  } catch(e) {
+    removeTyping();
+    addMessage('assistant', 'API error. Check your connection.');
+  }
+
+  document.getElementById('send-btn').disabled = false;
+}
+
+function saveAnalytics(summaryText) {
+  const scoreMatch = summaryText.match(/(\d+)\/10/);
+  const score = scoreMatch ? parseInt(scoreMatch[1]) : null;
+
+  const topicsArr = currentTopics.split(',').map(t => t.trim()).filter(Boolean);
+  const session = {
+    date: new Date().toLocaleDateString(),
+    topics: topicsArr,
+    score,
+    questions: [...conceptQuestions],
+    summary: summaryText.substring(0, 500)
+  };
+
+  analytics.sessions.push(session);
+  topicsArr.forEach(t => {
+    if(!analytics.topics[t]) analytics.topics[t] = {total:0, scores:[]};
+    analytics.topics[t].total++;
+    if(score) analytics.topics[t].scores.push(score);
+  });
+
+  localStorage.setItem('dsa_analytics', JSON.stringify(analytics));
+  updateSessionList();
+}
+
+function showSessionSaved() {
+  const ca = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.style.cssText = 'text-align:center;padding:12px;font-size:12px;color:#22c55e;background:#22c55e11;border:1px solid #22c55e33;border-radius:8px;margin:4px 0';
+  div.textContent = '✓ Session saved to analytics. Export PDF to save your questions.';
+  ca.appendChild(div);
+  ca.scrollTop = ca.scrollHeight;
+}
+
+function updateSessionList() {
+  const list = document.getElementById('session-list');
+  const sessions = analytics.sessions.slice(-5).reverse();
+  list.innerHTML = sessions.map(s => `
+    <div class="session-item">${s.date} <span class="badge ${s.questions.length > 0 ? 'c' : 'p'}">${s.score ? s.score+'/10' : 'P'}</span><br><span style="font-size:11px;color:#475569">${s.topics.slice(0,2).join(', ')}</span></div>
+  `).join('');
+}
+
+function renderAnalytics() {
+  const panel = document.getElementById('analytics-panel');
+  if(!analytics.sessions.length) return;
+
+  const totalSessions = analytics.sessions.length;
+  const scored = analytics.sessions.filter(s => s.score);
+  const avgScore = scored.length ? Math.round(scored.reduce((a,s) => a+s.score, 0) / scored.length) : '--';
+  const totalQs = analytics.sessions.reduce((a,s) => a + s.questions.length, 0);
+
+  const topicStats = Object.entries(analytics.topics).map(([name, data]) => {
+    const avg = data.scores.length ? Math.round(data.scores.reduce((a,b)=>a+b,0)/data.scores.length) : 50;
+    return {name, avg, count: data.total};
+  }).sort((a,b) => b.avg - a.avg);
+
+  const strong = topicStats.filter(t => t.avg >= 70);
+  const medium = topicStats.filter(t => t.avg >= 40 && t.avg < 70);
+  const weak = topicStats.filter(t => t.avg < 40);
+
+  panel.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      ${[['Sessions',totalSessions],['Avg Score',avgScore+'/10'],['Questions',totalQs]].map(([l,v])=>`
+      <div style="background:#1e2235;border:1px solid #2d3148;border-radius:10px;padding:14px;text-align:center">
+        <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">${l}</div>
+        <div style="font-size:24px;font-weight:700;color:#a78bfa">${v}</div>
+      </div>`).join('')}
+    </div>
+
+    <div class="ana-card">
+      <div class="ana-title">Topic Performance</div>
+      ${topicStats.length ? topicStats.map(t => {
+        const cls = t.avg >= 70 ? 'strong' : t.avg >= 40 ? 'medium' : 'weak';
+        const tcls = t.avg >= 70 ? 'strong-text' : t.avg >= 40 ? 'medium-text' : 'weak-text';
+        return `<div class="topic-row">
+          <div class="topic-name">${t.name}</div>
+          <div class="topic-bar"><div class="topic-fill ${cls}" style="width:${t.avg}%"></div></div>
+          <div class="topic-pct ${tcls}">${t.avg}%</div>
+        </div>`;
+      }).join('') : '<div style="color:#475569;font-size:13px">No data yet</div>'}
+    </div>
+
+    ${strong.length ? `<div class="ana-card" style="border-color:#22c55e44"><div class="ana-title" style="color:#86efac">✓ Strong Areas</div>${strong.map(t=>`<div style="font-size:13px;color:#86efac;padding:3px 0">${t.name}</div>`).join('')}</div>` : ''}
+    ${weak.length ? `<div class="ana-card" style="border-color:#ef444444"><div class="ana-title" style="color:#fca5a5">⚠ Needs Work — Revise Tonight</div>${weak.map(t=>`<div style="font-size:13px;color:#fca5a5;padding:3px 0">${t.name}</div>`).join('')}</div>` : ''}
+
+    <div class="ana-card">
+      <div class="ana-title">Recent Questions</div>
+      ${analytics.sessions.slice(-1)[0]?.questions.slice(0,8).map((q,i) => `<div style="font-size:12px;color:#94a3b8;padding:5px 0;border-bottom:1px solid #1a1d27">${i+1}. ${q.replace(/\*\*/g,'')}</div>`).join('') || '<div style="color:#475569;font-size:13px">No questions saved yet</div>'}
+    </div>
+  `;
+}
+
+function exportPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  doc.setFillColor(15, 17, 23);
+  doc.rect(0, 0, 210, 297, 'F');
+
+  doc.setTextColor(124, 106, 255);
+  doc.setFontSize(20);
+  doc.setFont('helvetica','bold');
+  doc.text('DSA Interview Coach', 14, 20);
+
+  doc.setTextColor(148, 163, 184);
+  doc.setFontSize(10);
+  doc.setFont('helvetica','normal');
+  doc.text(`Exported: ${new Date().toLocaleDateString()} | Topics: ${currentTopics || 'Various'}`, 14, 28);
+
+  let y = 40;
+
+  if(conceptQuestions.length) {
+    doc.setTextColor(167, 139, 250);
+    doc.setFontSize(13);
+    doc.setFont('helvetica','bold');
+    doc.text('Today\'s Concept Questions', 14, y);
+    y += 10;
+
+    conceptQuestions.forEach((q, i) => {
+      if(y > 270) { doc.addPage(); doc.setFillColor(15,17,23); doc.rect(0,0,210,297,'F'); y = 20; }
+      doc.setTextColor(226, 232, 240);
+      doc.setFontSize(10);
+      doc.setFont('helvetica','normal');
+      const lines = doc.splitTextToSize(`${i+1}. ${q.replace(/\*\*/g,'')}`, 180);
+      doc.text(lines, 14, y);
+      y += lines.length * 6 + 3;
+    });
+    y += 10;
+  }
+
+  if(sessionLog.length) {
+    if(y > 240) { doc.addPage(); doc.setFillColor(15,17,23); doc.rect(0,0,210,297,'F'); y = 20; }
+    doc.setTextColor(167, 139, 250);
+    doc.setFontSize(13);
+    doc.setFont('helvetica','bold');
+    doc.text('Full Session Log', 14, y);
+    y += 10;
+
+    sessionLog.forEach(msg => {
+      if(y > 270) { doc.addPage(); doc.setFillColor(15,17,23); doc.rect(0,0,210,297,'F'); y = 20; }
+      const label = msg.role === 'user' ? 'YOU' : 'COACH';
+      doc.setTextColor(msg.role === 'user' ? 100 : 167, msg.role === 'user' ? 160 : 139, msg.role === 'user' ? 255 : 250);
+      doc.setFontSize(9);
+      doc.setFont('helvetica','bold');
+      doc.text(label, 14, y);
+      y += 5;
+
+      doc.setTextColor(180, 180, 180);
+      doc.setFont('helvetica','normal');
+      const clean = msg.content.replace(/```[\s\S]*?```/g,'[code block]').replace(/\*\*/g,'').replace(/`/g,'').substring(0,600);
+      const lines = doc.splitTextToSize(clean, 180);
+      const toShow = lines.slice(0, 6);
+      doc.text(toShow, 14, y);
+      y += toShow.length * 5 + 6;
+    });
+  }
+
+  doc.save(`dsa-session-${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+updateSessionList();
+</script>
+</body>
+</html>
